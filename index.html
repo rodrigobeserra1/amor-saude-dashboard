@@ -1,0 +1,156 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard de Credenciamento | AmorSaúde</title>
+    <meta
+      name="description"
+      content="Dashboard Visual e Dinâmico para Acompanhamento do Credenciamento AmorSaúde."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-copy">
+        <img class="brand-logo" src="./assets/logo.jpg.jpeg" alt="AmorSaúde" />
+        <p class="eyebrow">Projeto Red to Green</p>
+        <h1>Dashboard de Credenciamento</h1>
+        <p class="subtitle">
+          Visão Executiva para Priorizar Demandas, Acelerar o Funil, Acompanhar Cobertura por Especialidade e Medir o Ritmo da Prospecção.
+        </p>
+        <div class="hero-actions">
+          <button id="refreshBtn" class="primary-btn" type="button">Atualizar Dashboard</button>
+          <span id="lastUpdate" class="update-note">Carregando dados...</span>
+        </div>
+      </div>
+
+      <div class="mascot-stage" aria-label="Estado Visual do Credenciamento">
+        <img id="heroMascot" class="hero-mascot" src="./assets/mascot-sad-red.png" alt="" />
+        <div class="health-card">
+          <span>Saúde do Credenciamento</span>
+          <strong id="healthScore">0</strong>
+          <small id="healthLabel">Calculando...</small>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="filters" aria-label="Filtros do Dashboard">
+        <div class="filter-control" data-filter="unit">
+          <span>Unidade</span>
+          <button id="unitTrigger" class="filter-trigger" type="button" aria-haspopup="listbox"></button>
+          <div id="unitMenu" class="filter-menu" role="listbox"></div>
+        </div>
+        <div class="filter-control" data-filter="status">
+          <span>Status do Funil</span>
+          <button id="statusTrigger" class="filter-trigger" type="button" aria-haspopup="listbox"></button>
+          <div id="statusMenu" class="filter-menu" role="listbox"></div>
+        </div>
+        <div class="filter-control" data-filter="priority">
+          <span>Prioridade</span>
+          <button id="priorityTrigger" class="filter-trigger" type="button" aria-haspopup="listbox"></button>
+          <div id="priorityMenu" class="filter-menu" role="listbox"></div>
+        </div>
+        <div class="filter-control" data-filter="flag">
+          <span>Bandeira</span>
+          <button id="flagTrigger" class="filter-trigger" type="button" aria-haspopup="listbox"></button>
+          <div id="flagMenu" class="filter-menu" role="listbox"></div>
+        </div>
+      </section>
+
+      <section class="active-filters">
+        <div id="activeFilterChips"></div>
+        <button id="clearFilters" type="button">Limpar Filtros</button>
+      </section>
+
+      <section class="kpi-grid" id="kpis"></section>
+
+      <section class="insight-band">
+        <div>
+          <p class="section-kicker">Leitura Executiva</p>
+          <h2>O Que Muda Quando os Filtros São Aplicados</h2>
+        </div>
+        <ol id="insights"></ol>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel wide panel-teal" data-panel="funil">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Funil</p>
+              <h2>Status do Credenciamento</h2>
+            </div>
+            <span id="funnelBadge" class="chip">Profissionais</span>
+          </div>
+          <div id="funnelChart" class="funnel-flow"></div>
+        </article>
+
+        <article class="panel" data-panel="demanda">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Demanda</p>
+              <h2>RedFlag x GreenFlag</h2>
+            </div>
+          </div>
+          <div id="flagChart" class="donut-wrap"></div>
+        </article>
+
+        <article class="panel panel-aqua" data-panel="carteira">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Carteira</p>
+              <h2>Situação das Demandas</h2>
+            </div>
+          </div>
+          <div id="demandChart" class="stacked-list"></div>
+        </article>
+
+        <article class="panel panel-aqua" data-panel="aquisicao">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Aquisição</p>
+              <h2>Fontes de Prospecção</h2>
+            </div>
+          </div>
+          <div id="sourceChart" class="source-rank"></div>
+        </article>
+
+        <article class="panel" data-panel="ritmo">
+          <div class="panel-head">
+            <div>
+              <p class="section-kicker">Ritmo</p>
+              <h2>Contatos por Mês</h2>
+            </div>
+          </div>
+          <div id="monthChart" class="rhythm-chart"></div>
+        </article>
+
+        <article class="panel full" data-panel="cobertura">
+          <div class="panel-head coverage-head">
+            <div>
+              <p class="section-kicker">Cobertura</p>
+              <h2>Lacunas por Unidade e Especialidade</h2>
+            </div>
+            <div class="coverage-actions" aria-label="Selecionar Lacunas">
+              <button class="coverage-mode is-active" type="button" data-coverage-mode="unit-specialty">Unidade e Especialidade</button>
+              <button class="coverage-mode" type="button" data-coverage-mode="unit">Unidade</button>
+              <button class="coverage-mode" type="button" data-coverage-mode="specialty">Especialidade</button>
+            </div>
+          </div>
+          <div id="coverageTable" class="coverage-grid"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <img src="./assets/Imagem1.jpg.jpeg" alt="" />
+      <span>Base Agregada sem Nomes, Telefones, E-mails ou CRM/CRO dos Profissionais.</span>
+    </footer>
+
+    <script src="./data-inline.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
+
+
