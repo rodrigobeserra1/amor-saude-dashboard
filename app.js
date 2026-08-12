@@ -306,50 +306,96 @@ function renderCoverage(pros, demandas) {
   });
   const rows = [...map.values()]
     .map((row) => ({ ...row, lacuna: Math.max(row.demanda - row.credenciado, 0), cobertura: pct(row.credenciado, row.demanda) }))
-    .sort((a, b) => b.lacuna - a.lacuna || b.pipeline - a.pipeline || a.label.localeCompare(b.label, "pt-BR"))
-    .slice(0, 12);
+    .sort((a, b) => b.lacuna - a.lacuna || b.pipeline - a.pipeline || a.label.localeCompare(b.label, "pt-BR"));
   const maxValue = Math.max(...rows.flatMap((row) => [row.demanda, row.credenciado, row.pipeline, row.recusado]), 1);
   const totalGap = rows.reduce((sum, row) => sum + row.lacuna, 0);
   const metrics = [
-    { key: "demanda", label: "Demanda", className: "is-demand" },
-    { key: "credenciado", label: "Cred.", className: "is-credentialed" },
-    { key: "pipeline", label: "Pipeline", className: "is-pipeline" },
-    { key: "recusado", label: "Recusas", className: "is-refused" },
+    { key: "demanda", label: "Demanda", id: "demand", className: "is-demand", color: "#40adb8", light: "#9de4e9", shadow: "#167b86" },
+    { key: "credenciado", label: "Cred.", id: "credentialed", className: "is-credentialed", color: "#1b8464", light: "#7bd0b3", shadow: "#12634b" },
+    { key: "pipeline", label: "Pipeline", id: "pipeline", className: "is-pipeline", color: "#93becb", light: "#d2ecf2", shadow: "#5c95a7" },
+    { key: "recusado", label: "Recusas", id: "refused", className: "is-refused", color: "#a82623", light: "#ef817b", shadow: "#7d181a" },
   ];
+  const chart = { left: 58, right: 18, top: 34, plotHeight: 245, labelTop: 312, height: 410, groupWidth: 112, barWidth: 14, barGap: 8 };
+  const width = chart.left + chart.right + Math.max(rows.length, 1) * chart.groupWidth;
+  const baseY = chart.top + chart.plotHeight;
+  const tickStep = Math.max(1, Math.ceil(maxValue / 4));
+  const ticks = Array.from(new Set([0, tickStep, tickStep * 2, tickStep * 3, maxValue].filter((value) => value <= maxValue)));
+  const splitLabel = (label) => {
+    const parts = label.includes(" · ") ? label.split(" · ") : label.split(/(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç])/).filter(Boolean);
+    const first = parts[0] || label;
+    const second = parts.slice(1).join(" ") || "";
+    const trim = (text, size) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
+    return [trim(first.trim(), 22), trim(second.trim(), 28)].filter(Boolean);
+  };
+  const defs = `
+    <defs>
+      <filter id="coverageShadow" x="-20%" y="-20%" width="150%" height="150%">
+        <feDropShadow dx="4" dy="5" stdDeviation="2.2" flood-color="#17394f" flood-opacity="0.18"/>
+      </filter>
+      ${metrics
+        .map((metric) => `<linearGradient id="coverage-${metric.id}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${metric.light}"/>
+          <stop offset="100%" stop-color="${metric.color}"/>
+        </linearGradient>`)
+        .join("")}
+    </defs>`;
+  const grid = ticks
+    .map((tick) => {
+      const y = baseY - (tick / maxValue) * chart.plotHeight;
+      return `<g class="coverage-svg-tick">
+        <line x1="${chart.left}" x2="${width - chart.right}" y1="${y}" y2="${y}"></line>
+        <text x="${chart.left - 12}" y="${y + 4}">${tick}</text>
+      </g>`;
+    })
+    .join("");
+  const groups = rows
+    .map((row, index) => {
+      const x = chart.left + index * chart.groupWidth + 20;
+      const label = titleCasePt(row.label);
+      const labelLines = splitLabel(label);
+      const bars = metrics
+        .map((metric, metricIndex) => {
+          const value = row[metric.key];
+          const height = value > 0 ? Math.max(8, (value / maxValue) * chart.plotHeight) : 0;
+          const barX = x + metricIndex * (chart.barWidth + chart.barGap);
+          const barY = baseY - height;
+          return `<g class="coverage-svg-bar ${metric.className}">
+            <title>${escapeHtml(`${metric.label}: ${value} | ${label}`)}</title>
+            <text x="${barX + chart.barWidth / 2}" y="${barY - 7}">${value}</text>
+            <rect x="${barX}" y="${barY}" width="${chart.barWidth}" height="${height}" rx="3" fill="url(#coverage-${metric.id})" filter="url(#coverageShadow)"></rect>
+            <polygon points="${barX + chart.barWidth},${barY} ${barX + chart.barWidth + 5},${barY + 5} ${barX + chart.barWidth + 5},${baseY + 5} ${barX + chart.barWidth},${baseY}" fill="${metric.shadow}" opacity="0.72"></polygon>
+            <polygon points="${barX},${barY} ${barX + chart.barWidth},${barY} ${barX + chart.barWidth + 5},${barY + 5} ${barX + 5},${barY + 5}" fill="${metric.light}" opacity="0.86"></polygon>
+          </g>`;
+        })
+        .join("");
+      return `<g class="coverage-svg-group">
+        ${bars}
+        <line x1="${x - 8}" x2="${x + 78}" y1="${baseY + 12}" y2="${baseY + 12}"></line>
+        <text class="coverage-svg-gap" x="${x + 35}" y="${baseY + 32}">${row.lacuna} Lacuna(s) · ${row.cobertura}%</text>
+        ${labelLines.map((line, lineIndex) => `<text class="coverage-svg-label" x="${x + 35}" y="${chart.labelTop + lineIndex * 15}">${escapeHtml(line)}</text>`).join("")}
+      </g>`;
+    })
+    .join("");
 
   els.coverageTable.innerHTML = `
     <div class="coverage-summary">
       <span>${escapeHtml(coverageModeLabel(mode))}</span>
       <span>${totalGap} Lacuna(s) no Recorte</span>
       <span>${rows.length} Item(ns) Exibidos</span>
+      <span>Escala Máxima: ${maxValue}</span>
     </div>
     <div class="coverage-legend" aria-label="Legenda dos Indicadores">
       ${metrics.map((metric) => `<span class="${metric.className}">${metric.label}</span>`).join("")}
     </div>
-    <div class="coverage-chart" role="list" aria-label="${escapeHtml(coverageModeLabel(mode))}">
-      ${rows
-        .map((row) => {
-          const label = titleCasePt(row.label);
-          return `<div class="coverage-row" role="listitem">
-            <div class="coverage-label">
-              <strong title="${escapeHtml(label)}">${escapeHtml(label)}</strong>
-              <span>${row.lacuna} Lacuna(s) · ${row.cobertura}% Cobertura</span>
-            </div>
-            <div class="coverage-bars">
-              ${metrics
-                .map((metric) => {
-                  const value = row[metric.key];
-                  const height = value > 0 ? Math.max(10, (value / maxValue) * 100) : 0;
-                  return `<span class="coverage-bar ${metric.className}" style="--height:${height}%">
-                    <b>${value}</b>
-                    <i>${metric.label}</i>
-                  </span>`;
-                })
-                .join("")}
-            </div>
-          </div>`;
-        })
-        .join("")}
+    <div class="coverage-chart-scroll" aria-label="${escapeHtml(coverageModeLabel(mode))}" tabindex="0">
+      <svg class="coverage-svg" viewBox="0 0 ${width} ${chart.height}" role="img" aria-label="Grafico de Barras Verticais de Cobertura">
+        ${defs}
+        <rect class="coverage-svg-bg" x="0" y="0" width="${width}" height="${chart.height}"></rect>
+        ${grid}
+        <line class="coverage-svg-axis" x1="${chart.left}" x2="${width - chart.right}" y1="${baseY}" y2="${baseY}"></line>
+        <line class="coverage-svg-axis" x1="${chart.left}" x2="${chart.left}" y1="${chart.top}" y2="${baseY}"></line>
+        ${groups}
+      </svg>
     </div>`;
 
   document.querySelectorAll(".coverage-mode").forEach((button) => {
