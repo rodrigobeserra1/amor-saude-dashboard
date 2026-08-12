@@ -308,8 +308,14 @@ function renderCoverage(pros, demandas) {
     .map((row) => ({ ...row, lacuna: Math.max(row.demanda - row.credenciado, 0), cobertura: pct(row.credenciado, row.demanda) }))
     .sort((a, b) => b.lacuna - a.lacuna || b.pipeline - a.pipeline || a.label.localeCompare(b.label, "pt-BR"))
     .slice(0, 12);
-  const maxGap = Math.max(...rows.map((row) => row.lacuna), 1);
+  const maxValue = Math.max(...rows.flatMap((row) => [row.demanda, row.credenciado, row.pipeline, row.recusado]), 1);
   const totalGap = rows.reduce((sum, row) => sum + row.lacuna, 0);
+  const metrics = [
+    { key: "demanda", label: "Demanda", className: "is-demand" },
+    { key: "credenciado", label: "Cred.", className: "is-credentialed" },
+    { key: "pipeline", label: "Pipeline", className: "is-pipeline" },
+    { key: "recusado", label: "Recusas", className: "is-refused" },
+  ];
 
   els.coverageTable.innerHTML = `
     <div class="coverage-summary">
@@ -317,21 +323,30 @@ function renderCoverage(pros, demandas) {
       <span>${totalGap} Lacuna(s) no Recorte</span>
       <span>${rows.length} Item(ns) Exibidos</span>
     </div>
-    <div class="coverage-list" role="list" aria-label="${escapeHtml(coverageModeLabel(mode))}">
+    <div class="coverage-legend" aria-label="Legenda dos Indicadores">
+      ${metrics.map((metric) => `<span class="${metric.className}">${metric.label}</span>`).join("")}
+    </div>
+    <div class="coverage-chart" role="list" aria-label="${escapeHtml(coverageModeLabel(mode))}">
       ${rows
         .map((row) => {
           const label = titleCasePt(row.label);
-          const gapFill = Math.max(4, (row.lacuna / maxGap) * 100);
-          return `<div class="coverage-card" role="listitem">
-            <span class="coverage-title" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
-            <span class="coverage-metric"><span>Demanda</span><strong>${row.demanda}</strong></span>
-            <span class="coverage-metric"><span>Cred.</span><strong>${row.credenciado}</strong></span>
-            <span class="coverage-metric"><span>Pipeline</span><strong>${row.pipeline}</strong></span>
-            <span class="coverage-metric"><span>Recusas</span><strong>${row.recusado}</strong></span>
-            <span class="coverage-progress">
-              <small>${row.lacuna} Lacuna(s) · ${row.cobertura}% Cobertura</small>
-              <span class="coverage-track3d" style="--fill:${gapFill}%"></span>
-            </span>
+          return `<div class="coverage-row" role="listitem">
+            <div class="coverage-label">
+              <strong title="${escapeHtml(label)}">${escapeHtml(label)}</strong>
+              <span>${row.lacuna} Lacuna(s) · ${row.cobertura}% Cobertura</span>
+            </div>
+            <div class="coverage-bars">
+              ${metrics
+                .map((metric) => {
+                  const value = row[metric.key];
+                  const height = value > 0 ? Math.max(10, (value / maxValue) * 100) : 0;
+                  return `<span class="coverage-bar ${metric.className}" style="--height:${height}%">
+                    <b>${value}</b>
+                    <i>${metric.label}</i>
+                  </span>`;
+                })
+                .join("")}
+            </div>
           </div>`;
         })
         .join("")}
